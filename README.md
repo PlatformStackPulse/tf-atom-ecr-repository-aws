@@ -3,9 +3,39 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-ecr-repository-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-ecr-repository-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that provisions a single AWS ECR (Elastic Container Registry) repository for storing container images, with consistent tf-label naming and conditional creation.
 
-Terraform atom: AWS ECR Repository - creates a container image repository.
+## Features
+
+- **ECR repository** — creates one `aws_ecr_repository` named from the tf-label `id` (e.g. `eg-test-thing`).
+- **Tag mutability** — configurable `MUTABLE` / `IMMUTABLE` (defaults to `IMMUTABLE`), validated at plan time.
+- **Image scanning** — enable/disable scan-on-push via `scan_on_push` (default `true`).
+- **Encryption** — optional `AES256` or `KMS` encryption; supply `kms_key_arn` when using `KMS`.
+- **Force delete** — optional `force_delete` to remove a repository that still contains images.
+- **Conditional creation** — set `enabled = false` to make the module a no-op (creates nothing; `arn`/`repository_url`/`registry_id` outputs become `null`).
+- **tf-label naming** — consistent `namespace`/`environment`/`stage`/`name` naming and tagging via the shared `tf-label` module.
+
+## Usage
+
+```hcl
+module "ecr_repository" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-ecr-repository-aws.git?ref=v1.0.0"
+
+  # tf-label identity (drives the repository name, e.g. "eg-prod-app")
+  namespace = "eg"
+  stage     = "prod"
+  name      = "app"
+
+  # module inputs
+  image_tag_mutability = "IMMUTABLE"
+  scan_on_push         = true
+  force_delete         = false
+
+  # optional KMS encryption
+  encryption_type = "KMS"
+  kms_key_arn     = "arn:aws:kms:us-east-1:123456789012:key/abcd1234-5678-90ab-cdef-1234567890ab"
+}
+```
 
 ## Module Documentation
 
@@ -71,3 +101,14 @@ Terraform atom: AWS ECR Repository - creates a container image repository.
 | <a name="output_registry_id"></a> [registry\_id](#output\_registry\_id) | Registry ID of the ECR repository |
 | <a name="output_repository_url"></a> [repository\_url](#output\_repository\_url) | URL of the ECR repository |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests live in `tests/unit/` and run against a mock AWS provider (no real AWS calls, no credentials required):
+
+```bash
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+```
+
+The suite asserts on plan-known values only — the tf-label `id`, resource count, and input pass-throughs — and verifies that `enabled = false` creates no repository and nulls the `arn` / `repository_url` outputs.
