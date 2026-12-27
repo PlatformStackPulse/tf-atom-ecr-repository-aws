@@ -25,7 +25,7 @@ Terraform atom that provisions a single AWS ECR (Elastic Container Registry) rep
 
 ```hcl
 module "ecr_repository" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-ecr-repository-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-ecr-repository-aws.git?ref=v1.1.0"
 
   # tf-label identity (drives the repository name, e.g. "eg-prod-app")
   namespace = "eg"
